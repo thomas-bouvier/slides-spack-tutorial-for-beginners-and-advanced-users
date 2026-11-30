@@ -634,6 +634,9 @@ spack:
 
 
 
+---
+src: ./slides/externals.md
+---
 
 
 
@@ -893,12 +896,12 @@ Packaging `py-gysela-mini-app-io` would bring clarity for both users and develop
 
 ## Developing a package with `spack develop` 1/2
 
-`py-gysela-mini-app-io` is not packaged in Spack: let's `spack develop py-deisa-dask` instead, one of the root specs of the env
+`py-gysela-mini-app-io` is not packaged in Spack: let's `spack develop py-deisa-dask@0.6.2` instead, one of the root specs of the env
 
 The `spack develop` command marks the given spec as a 'develop' package:
 
 ```bash
-spack develop py-deisa-dask
+spack develop py-deisa-dask@0.6.2
 ```
 
 just updates the `spack.yaml` file:
@@ -912,6 +915,8 @@ spack:
     py-deisa-dask:
       spec: py-deisa-dask@=0.6.2
 ```
+
+Note the <code class="color-cyan">@=</code>: it selects one **exact** version, since our local sources are one specific version
 
 An existing path can be provided with `spack develop --path <path> <spec>`.
 
@@ -937,26 +942,46 @@ Now, `spack install` will automatically do an overwrite install if any of the lo
 
 ---
 
-## Binary cache with spack develop
+## Binary cache with `spack develop`
 
-Currently, specs marked as 'develop' interfere with the buildcache. We do not want this.
+Specs marked as 'develop' (those with a `dev_path=`) must not be pushed to, nor fetched from, a binary cache: their sources are local and change frequently.
 
-The following patch is required for our workflow and <span v-mark.red="1">is not yet merged in upstream Spack</span>.
+Since Spack v1.2, mirrors support `include_binary` / `exclude_binary`: lists of spec patterns applied on both push and pull ([PR #52371](https://github.com/spack/spack/pull/52371)).
 
+Edit the environment (`spack config edit`):
 
+```yaml
+  mirrors:
+    spack-stack:
+      url: oci://ghcr.io/numpex/spack-stack
+      binary: true
+      source: false
+      signed: false
+      exclude_binary: # [!code ++]
+      - "dev_path=*" # [!code ++]
 ```
- % git remote add fork https://github.com/thomas-bouvier/spack
- % git fetch fork
- % git stash
- % git checkout feat/filter-develop-deps-from-cache
- % git stash apply
-```
+
+<v-click>
+
+Patterns are regular spec expressions, for example:
+
+- `"dev_path=*"`: specs under development
+- `"%gcc"`: specs compiled with gcc
+- `"^mpich"`: specs depending on mpich
+
+If a spec matches both filters, exclusion wins.
+
+</v-click>
+
+<v-click>
 
 Ok, we can just `spack install` to build the local copy of `py-deisa-dask`:
 
 ```
  % spack install  # This will build the local copy
 ```
+
+</v-click>
 
 ---
 
@@ -981,9 +1006,7 @@ layout: center
 # Advanced topics
 
 
----
-src: ./slides/externals.md
----
+
 
 ---
 
