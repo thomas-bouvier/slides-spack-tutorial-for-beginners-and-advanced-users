@@ -559,8 +559,10 @@ spack:
   specs:
   - kokkos@5.1 +serial # [!code --]
   - kokkos@5.1 +serial +cuda cuda_arch=80 # [!code ++]
+  packages:
+    cuda:  # [!code ++]
+      require: cuda@13  # [!code ++]
 ```
-
 
 
 - **Adastra** (AMD MI250X): swap the CUDA variant for the ROCm one:
@@ -755,40 +757,35 @@ The `spack find` command can also take a `-d` flag, which can show dependency in
 
 We can also use the `spack graph [spec]` command to view the entire DAG as a graph.
 
+
+
+---
+
+## What are we doing
+
+
+test
+
+
 ---
 class: small-code
 ---
 
-## Building our Gysela app
+## Building our Gysela app using a CMake workflow
 
 We build our application as usual, but from within the activated Spack environment:
 
 ```bash
 cd ~/git-gysela-io
 rm -rf build
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/cpu.spack.gyselalibxx_env/toolchain.cmake
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 4 -t gys_checkpointing
 ```
 
 The `rm -rf build` ensures CMake does not reuse a cached configuration from a previous attempt.
 
-<v-click>
 
-Targeting GPUs? Configure with the GPU compiler instead of the default one:
-
-```bash
-# chuc (A100): nvcc_wrapper is installed by Kokkos alongside CUDA
-cmake -S . -B build \
-  -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/cpu.spack.gyselalibxx_env/toolchain.cmake \
-  -DCMAKE_CXX_COMPILER=nvcc_wrapper
-
-# Adastra (MI250X): use a hipcc toolchain shipped in Gyselalib++
-cmake -S . -B build \
-  -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/mi250.hipcc.adastra.spack/toolchain.cmake
-```
-
-</v-click>
-
+The usual `find_packages()` will resolve to the environment's dependencies:
 
 ```cmake
 # gysela-io/CMakeLists.txt
@@ -800,18 +797,6 @@ find_package(MPI REQUIRED COMPONENTS CXX)
 find_package(paraconf REQUIRED COMPONENTS C)
 find_package(PDI REQUIRED COMPONENTS C)
 add_subdirectory(gyselalibxx)
-```
-
-```cmake
-# gyselalibxx/CMakeLists.txt
-project(gyselalibxx C CXX)
-
-find_package(Kokkos 4.4.1...<6 REQUIRED)
-find_package(KokkosKernels 4.5.1...<6 REQUIRED)
-find_package(DDC 0.15.0 REQUIRED COMPONENTS fft pdi splines)
-find_package(koliop 0.2.0 REQUIRED)
-find_package(GMGPolar 2.3.1 REQUIRED)
-...
 ```
 
 
