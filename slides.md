@@ -635,6 +635,8 @@ Adding a binary cache influences the concretizer, which will try to reuse binari
 
 
 ---
+class: capped-code
+---
 
 ```ansi {1,2}
 tbouvier@chiclet-1  % spack spec
@@ -659,12 +661,6 @@ tbouvier@chiclet-1  % spack spec
 - <code class="text-pink">os=debian11 %gcc@13.2.0</code> The concretizer adopted the OS and compiler of the cached binaries from the Numpex buildcache, even when your machine runs a different OS. This maximizes binary reuse.
 - <code class="text-pink">target=x86_64</code> The micro-architecture is locked in our `spack.yaml` (see the next slide).
 - <code class="text-pink">[+]</code> installed · <code class="text-pink">[b]</code> available in the binary cache · <code class="text-pink">[e]</code> external package
-
-<style>
-pre {
-  max-height: 300px;
-}
-</style>
 
 
 ---
@@ -793,10 +789,6 @@ cd ~/git-gysela-io
 - `<nsimu_procs>`: number of MPI ranks for the simulation
 - `<nworker_proc>`: number of Dask workers for the analytics
 
-The launch script activates the `gysela-io` Spack environment by itself, and takes care of the Python environment: no manual `PYTHONPATH` export is needed anymore.
-
-For a multi-node run on Grid'5000, use `simulations/checkpointing/oar_deisa-dask_launch_script.sh` instead.
-
 <div class="w-full flex flex-row justify-center">
 
 ```mermaid {scale: 0.7}
@@ -819,32 +811,44 @@ graph LR
 > The simulation generates 5D particle distribution functions (gyrokinetic plasma physics). Analytics computes fluid moments (density, velocity, temperature) in-situ via Dask + Deisa.
 
 
-We can change Python or C++ sources, build again, and launch the simulation again.
-
-
+---
+class: small-code
 ---
 
-## Quick look at the Gysela output
+## Quick look at the Gysela output 1/2
 
-At every iteration, the analytics writes the computed fluid moments to HDF5 files. You can retrieve them on your laptop:
-
-```
- % rsync -r lille.g5k:git-gysela-io/output/ .
-```
+At every iteration, the analytics writes the computed fluid moments (`density`, `velocity`, `temperature`) to HDF5 files.
 
 ```
  % ls output/
 normal_fluid_moments_0.h5 ... normal_fluid_moments_9.h5
 ```
 
-Let's plot the density at the last iteration with a few lines of Python:
+`python`, `h5py` and `matplotlib` are available inside our Spack environment
+
+Let's plot the density at each iteration:
 
 ```python
-import h5py, matplotlib.pyplot as plt
-with h5py.File("output/normal_fluid_moments_9.h5") as f:
-    plt.imshow(f["density"][0, 0])  # species 0, first radial slice
-    plt.colorbar()
-    plt.savefig("density_iter_9.jpg")
+import os, h5py, matplotlib.pyplot as plt
+os.makedirs("density_output", exist_ok=True)
+for t in range(10):
+    with h5py.File(f"output/normal_fluid_moments_{t}.h5") as f:
+        plt.figure()
+        plt.imshow(f["density"][0, 0], cmap="hot")  # species 0, first radial slice
+        plt.colorbar()
+        plt.savefig(f"density_output/density_iter_{t}.jpg")
+```
+
+Swap `density` for `velocity` or `temperature` to plot the other moments.
+
+---
+
+## Quick look at the Gysela output 2/2
+
+You can retrieve the generated images on your laptop:
+
+```bash
+rsync -r lille.g5k:git-gysela-io/density_output/ .
 ```
 
 The density at each iteration:

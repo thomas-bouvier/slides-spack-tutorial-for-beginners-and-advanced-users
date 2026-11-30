@@ -33,3 +33,14 @@ a {
   position: absolute;
   @apply text-green;
 }
+
+/* Slide `class: small-code`: shrink code blocks (beats the global 1.1rem below). */
+.small-code .slidev-code {
+  font-size: 0.7rem !important;
+}
+
+/* Slide `class: capped-code`: cap tall outputs and make them scrollable. */
+.capped-code .slidev-code {
+  max-height: 300px;
+  overflow-y: auto;
+}
