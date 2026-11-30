@@ -698,7 +698,7 @@ spack:
   - ...
   packages: # [!code ++]
     all: # [!code ++]
-      require: target=x86_64 # [!code ++]
+      require: target=x86_64_v3 # [!code ++]
 ```
 
 
@@ -725,32 +725,8 @@ After installing packages, we can use the `spack find [spec]` command to query w
 [+] googletest@1.14+gmock
 [+] kokkos@5.1+serial
 [+] kokkos-fft@1.1 host_backend=fftw-serial
-[+] kokkos-kernels@5.1
-[+] kokkos-tools
-[+] koliop@0.2
-[+] lapack
-[+] mpi
-[+] paraconf@1.0
 [+] pdi@1.11
-[+] pdiplugin-decl-hdf5@1.11+mpi
-[+] pdiplugin-mpi@1.11
-[+] pdiplugin-pycall@1.11
-[+] pdiplugin-set-value@1.11
-[+] pdiplugin-trace@1.11
-[+] py-bokeh
-[+] py-deisa-dask@0.6.2
-[+] py-h5py@3.12
-[+] py-imageio@2.35
-[+] py-matplotlib@3.9
-[+] py-netcdf4@1.7+mpi
-[+] py-numpy@2.1
-[+] py-pyyaml@6.0
-[+] py-scipy@1.14
-[+] py-sympy@1.13
-[+] py-xarray
-
--- linux-debian11-x86_64 / %c,cxx,fortran=gcc@13.2.0 ------------
-py-scipy@1.14.1            ...
+...
 ```
 
 The `spack find` command can also take a `-d` flag, which can show dependency information.
