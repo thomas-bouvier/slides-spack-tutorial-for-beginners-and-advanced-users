@@ -60,7 +60,7 @@ layout: center
 - SSH into a computer center -- we use Grid'5000 in this tutorial.
 - Install Spack, discover some of its commands.
 - Install the Kokkos library.
-- Install and run a Gysela mini-app relying on Kokkos and DDC, and run it (optionally with GPU support).
+- Install and run a Gysela mini-app relying on Kokkos and DDC, on the machine of your choice: `chiclet` (CPU), `chuc` (NVIDIA A100) or Adastra (AMD MI250X).
 - Time for questions and discussion.
 
 
@@ -516,7 +516,7 @@ Nodes `chuc-[1-8]` are equipped with 4 x NVIDIA A100 GPUs (compute capability 8.
 
 ---
 
-## Get a complete environment for my Gysela app
+## Get a complete environment for the Gysela IO mini-app
 
 Say I am developing a C++ app in the Gysela system:
 
@@ -533,7 +533,7 @@ git clone --recursive https://github.com/thomas-bouvier/gysela-io ~/git-gysela-i
 
 <v-click>
 
-The work of writing the `spack.yaml` file has been done in the repository you just cloned.
+This work has been done in the repository you just cloned.
 
 ```bash
 rm ~/spack/var/spack/environments/gysela-io/spack.yaml
@@ -541,6 +541,40 @@ cp ~/git-gysela-io/spack.yaml ~/spack/var/spack/environments/gysela-io/
 ```
 
 </v-click>
+
+
+---
+class: small-code
+---
+
+## Choose your target: chiclet, chuc or Adastra
+
+The `spack.yaml` we just copied installs a **CPU-only** stack. Now is the time to choose where you will run the app — and edit the specs accordingly, **before concretizing**.
+
+- **chiclet** (CPU): keep the specs as they are.
+- **chuc** (4 x NVIDIA A100, compute capability 8.0):
+
+```yaml
+spack:
+  specs:
+  - kokkos@5.1 +serial # [!code --]
+  - kokkos@5.1 +serial +cuda cuda_arch=80 # [!code ++]
+```
+
+
+
+- **Adastra** (AMD MI250X): swap the CUDA variant for the ROCm one:
+
+```yaml
+  - kokkos@5.1 +serial +cuda cuda_arch=80 # [!code --]
+  - kokkos@5.1 +serial +rocm amdgpu_target=gfx90a # [!code ++]
+```
+
+`gfx90a` matches the MI250X.
+
+
+
+
 
 
 ---
@@ -593,21 +627,6 @@ If you skip the concretization step `spack concretize`, `spack install` will con
 ```
 
 
----
-
-## Compilation errors
-
-If you get a compilation error for a specific Spack package, [please open an issue](https://github.com/spack/spack-packages/issues) about it.
-
-The maintainer of the [package recipe](https://github.com/spack/spack-packages/blob/develop/repos/spack_repo/builtin/packages/kokkos/package.py) will be notified about your issue.
-
-<image class="flex flex-col items-center">
-  <img width="500px" src="./issue.png" >
-  <strong>Posting a GitHub issue</strong>
-</image>
-
-Once merged, the fix can be retrieved using `spack repo update`.
-
 
 ---
 
@@ -640,25 +659,27 @@ class: capped-code
 
 ```ansi {1,2}
 tbouvier@chiclet-1  % spack spec
-[92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux os=debian11 target=x86_64[0m
-[92m[+][0m      ^curl[0;36m@8.15.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux os=debian11 target=x86_64 %c=gcc@13.2.0[0m
-[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux os=debian11 target=x86_64[0m
-[95m[e][0m      ^gcc[0;36m@13.2.0[0m[0;94m+binutils+bootstrap~graphite~libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux os=debian11 target=x86_64[0m
-[92m[+][0m      ^gcc-runtime[0;36m@13.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux os=debian11 target=x86_64[0m
-[95m[e][0m      ^glibc[0;36m@2.31[0m[0;94m build_system=autotools[0m[0;35m platform=linux os=debian11 target=x86_64[0m
-[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux os=debian11 target=x86_64 %c=gcc@13.2.0[0m
-[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux os=debian11 target=x86_64 %c,cxx=gcc@13.2.0[0m
-[92m[+][0m  kokkos[0;36m@4.7.03[0m[0;94m~aggressive_vectorization~atomics_bypass~cmake_lang~compiler_warnings+complex_align~cuda~debug~debug_bounds_check+debug_dualview_modify_check~deprecated_code~hip_relocatable_device_code~hpx~hpx_async_dispatch~hwloc~ipo~memkind~numactl~openmp~openmptarget+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=17 generator=make intel_gpu_arch=none[0m[0;35m platform=linux os=debian11 target=x86_64 %cxx=gcc@13.2.0[0m
+[92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^curl[0;36m@8.15.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c=gcc@13.2.0[0m
+[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
+[95m[e][0m      ^gcc[0;36m@13.2.0[0m[0;94m+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gcc-runtime[0;36m@13.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
+[95m[e][0m      ^glibc[0;36m@2.31[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c=gcc@13.2.0[0m
+[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
+[96m[b][0m  kokkos[0;36m@5.1.1[0m[0;94m~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-fft[0;36m@1.1.0[0m[0;94m~ipo build_system=cmake build_type=Release device_backend=none generator=make host_backend:=fftw-serial[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-kernels[0;36m@5.1.1[0m[0;94m~blas~cblas~cublas~cuda~cusolver~cusparse~execspace_cuda~execspace_openmp~execspace_serial~execspace_threads~ipo~lapack~lapacke~memspace_cudaspace~memspace_cudauvmspace~mkl~openmp~rocblas~rocsolver~rocsparse~serial+shared~superlu~threads build_system=cmake build_type=Release generator=make layouts=left offsets:=int,size_t ordinals:=int scalars:=double[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
 ```
 
 <br/>
 
-- <code class="text-pink">os=debian11 %gcc@13.2.0</code> The concretizer adopted the OS and compiler of the cached binaries from the Numpex buildcache, even when your machine runs a different OS. This maximizes binary reuse.
+- <code class="text-pink">os=ubuntu24.04 %gcc@14.2.0</code> The concretizer adopted the OS and compiler of the cached binaries from the Numpex buildcache, even when your machine runs a different OS. This maximizes binary reuse.
 - <code class="text-pink">target=x86_64</code> The micro-architecture is locked in our `spack.yaml` (see the next slide).
 - <code class="text-pink">[+]</code> installed · <code class="text-pink">[b]</code> available in the binary cache · <code class="text-pink">[e]</code> external package
 
@@ -700,9 +721,9 @@ After installing packages, we can use the `spack find [spec]` command to query w
 [+] ginkgo@1.9
 [+] gmgpolar@2.3
 [+] googletest@1.14+gmock
-[+] kokkos@4.7+serial
-[+] kokkos-fft@0.4 host_backend=fftw-serial
-[+] kokkos-kernels@4.7
+[+] kokkos@5.1+serial
+[+] kokkos-fft@1.1 host_backend=fftw-serial
+[+] kokkos-kernels@5.1
 [+] kokkos-tools
 [+] koliop@0.2
 [+] lapack
@@ -735,6 +756,8 @@ The `spack find` command can also take a `-d` flag, which can show dependency in
 We can also use the `spack graph [spec]` command to view the entire DAG as a graph.
 
 ---
+class: small-code
+---
 
 ## Building our Gysela app
 
@@ -748,6 +771,23 @@ cmake --build build -j 4 -t gys_checkpointing
 ```
 
 The `rm -rf build` ensures CMake does not reuse a cached configuration from a previous attempt.
+
+<v-click>
+
+Targeting GPUs? Configure with the GPU compiler instead of the default one:
+
+```bash
+# chuc (A100): nvcc_wrapper is installed by Kokkos alongside CUDA
+cmake -S . -B build \
+  -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/cpu.spack.gyselalibxx_env/toolchain.cmake \
+  -DCMAKE_CXX_COMPILER=nvcc_wrapper
+
+# Adastra (MI250X): use a hipcc toolchain shipped in Gyselalib++
+cmake -S . -B build \
+  -DCMAKE_TOOLCHAIN_FILE=gyselalibxx/toolchains/mi250.hipcc.adastra.spack/toolchain.cmake
+```
+
+</v-click>
 
 
 ```cmake
@@ -988,6 +1028,23 @@ spack:
   - my-package ^cuda@11 ^mpich@4 +fortran ^openblas
 ```
 
+
+
+
+---
+
+## Compilation errors
+
+If you get a compilation error for a specific Spack package, [please open an issue](https://github.com/spack/spack-packages/issues) about it.
+
+The maintainer of the [package recipe](https://github.com/spack/spack-packages/blob/develop/repos/spack_repo/builtin/packages/kokkos/package.py) will be notified about your issue.
+
+<image class="flex flex-col items-center">
+  <img width="500px" src="./issue.png" >
+  <strong>Posting a GitHub issue</strong>
+</image>
+
+Once merged, the fix can be retrieved using `spack repo update`.
 
 
 
