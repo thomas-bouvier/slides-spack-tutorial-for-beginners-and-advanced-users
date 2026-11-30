@@ -942,11 +942,11 @@ Now, `spack install` will automatically do an overwrite install if any of the lo
 
 ---
 
-## Binary cache with `spack develop`
+## Binary cache with `spack develop` 1/2
 
 Specs marked as 'develop' (those with a `dev_path=`) must not be pushed to, nor fetched from, a binary cache: their sources are local and change frequently.
 
-Since Spack v1.2, mirrors support `include_binary` / `exclude_binary`: lists of spec patterns applied on both push and pull ([PR #52371](https://github.com/spack/spack/pull/52371)).
+Buildcaches support `include_binary` / `exclude_binary`: lists of spec patterns applied on both push and pull
 
 Edit the environment (`spack config edit`):
 
@@ -961,7 +961,9 @@ Edit the environment (`spack config edit`):
       - "dev_path=*" # [!code ++]
 ```
 
-<v-click>
+---
+
+## Binary cache with `spack develop` 2/2
 
 Patterns are regular spec expressions, for example:
 
@@ -971,17 +973,11 @@ Patterns are regular spec expressions, for example:
 
 If a spec matches both filters, exclusion wins.
 
-</v-click>
-
-<v-click>
-
 Ok, we can just `spack install` to build the local copy of `py-deisa-dask`:
 
+```bash
+spack install  # This will build the local copy
 ```
- % spack install  # This will build the local copy
-```
-
-</v-click>
 
 ---
 
