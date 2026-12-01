@@ -631,6 +631,8 @@ spack:
 
 `gfx90a` matches the MI250X.
 
+> **Trap:** if you already built the app for another target, you must **rebuild it** after switching (re-concretize, reinstall, then redo the `cmake` build). Otherwise it will fail at startup with `symbol lookup error: undefined symbol: __fatbinwrap_...`.
+
 
 
 ---
@@ -748,11 +750,13 @@ After installing packages, we can use the `spack find [spec]` command to query w
 ==> In environment gysela-io (30 root specs)
 [+] cmake@3.30
 [+] ddc@0.15+fft+pdi+splines
-[+] ginkgo@1.9
+[+] ginkgo@1.11
 [+] gmgpolar@2.3
 [+] googletest@1.14+gmock
+[+] koliop@0.2
 [+] kokkos@5.1+serial
 [+] kokkos-fft@1.1 host_backend=fftw-serial
+[+] kokkos-kernels@5.1
 [+] pdi@1.11
 ...
 ```
@@ -781,6 +785,8 @@ cmake --build build -j 4 -t gys_checkpointing
 ```
 
 The `rm -rf build` ensures CMake does not reuse a cached configuration from a previous attempt.
+
+> **Rule of thumb:** redo this build after **any change to the env** — edited specs, `spack concretize --force`, `spack install`, `spack repo update`, `spack develop`. The app binary is tied to the exact library builds it was linked against.
 
 
 The usual `find_packages()` will resolve to the environment's dependencies:
@@ -832,6 +838,8 @@ graph LR
 </div>
 
 > The simulation generates 5D particle distribution functions (gyrokinetic plasma physics). Analytics computes fluid moments (density, velocity, temperature) in-situ via Dask + Deisa.
+
+> **Troubleshooting:** `symbol lookup error: undefined symbol: __fatbinwrap_...` (exit code 127)? Your binary was linked against an older state of the env than the one now active. Fix: `rm -rf build`, then redo the two `cmake` commands above.
 
 
 ---
