@@ -262,11 +262,11 @@ spack cd --repo builtin
 
 ## Updating the package recipes repository
 
-The recipes branch pinned by default (`releases/v2026.06` for Spack 1.2.2) may miss recent packages: the Gysela app we will build later depends on `gmgpolar`, which only exists in newer recipes, and the `kokkos-fft` recipe needs a fix not yet released upstream
+The recipes branch pinned by default (`releases/v2026.06` for Spack 1.2.2) may miss some recent NumPEx-related packages not yet released upstream
 
 <v-click>
 
-Let's pin the NumPEx fork of `spack-packages`, which carries the fix on top of upstream `v2026.10.1` as tag `v2026.10.2`:
+Let's pin the NumPEx fork of `spack-packages` at tag `v2026.10.2` instead:
 
 ```bash
 spack config --scope defaults:base add 'repos:builtin:git:"https://github.com/numpex/spack-packages.git"'
