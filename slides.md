@@ -691,6 +691,26 @@ If you skip the concretization step `spack concretize`, `spack install` will con
 
 ---
 
+## Environment concretization when using a binary cache
+
+By default, the concretizer tries to reuse cached binaries compatible with your specs -- even adopting the OS and the compiler of the buildcache, as seen earlier with `spack spec`.
+
+To concretize **without** the buildcache influencing the solve, pass `--fresh` when installing:
+
+```ansi
+ % spack install --fresh
+
+[0;90m# To redo the solve of an already concretized environment[0m
+ % spack concretize --fresh --force
+```
+
+- The concretizer then ignores installed packages and cached binaries, solving for the **newest** configuration -- not the one dictated by the cache.
+- Cached binaries are still used when they *happen to match* the fresh solve.
+- Middle ground: `--fresh-roots` solves the root specs fresh while still reusing dependencies.
+
+
+---
+
 ## Locking the concretizer arch
 
 Locking the environment to the least common denominator of the machines to use:
