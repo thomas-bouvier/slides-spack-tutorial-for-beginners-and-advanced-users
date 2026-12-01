@@ -57,7 +57,7 @@ layout: center
 
 # Hands-on tutorial
 
-- SSH into a computer center -- we use Grid'5000 in this tutorial.
+- SSH into a computer center -- Grid'5000 in this tutorial, or CINES Adastra if you already have an account there.
 - Install Spack, discover some of its commands.
 - Install the Kokkos library.
 - Install and run a Gysela mini-app relying on Kokkos and DDC, on the machine of your choice: `chiclet` (CPU), `chuc` (NVIDIA A100) or Adastra (AMD MI250X).
@@ -80,10 +80,13 @@ These are some of the key insights to understand how Spack works:
 
 ---
 
-## Running example: Kokkos → a Gysela app on Grid'5000
+## Running example: Kokkos → a Gysela app
 
+<div class="grid grid-cols-2 gap-6">
 
-Connection guide: https://www.grid5000.fr/w/Getting_Started#Recommended_tips_and_tricks_for_an_efficient_use_of_Grid.275000
+<div>
+
+**Grid'5000** ([connection guide](https://www.grid5000.fr/w/Getting_Started#Recommended_tips_and_tricks_for_an_efficient_use_of_Grid.275000))
 
 ```ssh-config
 # ~/.ssh/config
@@ -102,13 +105,44 @@ ssh lille.g5k
 tmux
 ```
 
+</div>
+
+<div>
+
+**Adastra** ([connection guide](https://dci.dci-gitlab.cines.fr/webextranet/quick_start/index.html))
+
+```ssh-config
+# ~/.ssh/config
+Host adastra
+  User login
+  Hostname adastra.cines.fr
+```
+
+```bash
+ssh adastra             # password auth (SSH keys refused)
+myproject -l            # list your projects
+myproject -a <project>  # select the project to charge
+cd $WORKDIR             # 15 Tio, never purged
+tmux
+```
+
+</div>
+
+</div>
+
 
 
 ---
 
 ## Where to install our packages?
 
-Compilation can be resource-intensive, there are only 8 GB of RAM on Grid'5000 frontend nodes
+<div class="grid grid-cols-2 gap-6">
+
+<div>
+
+**Grid'5000**
+
+Compilation can be resource-intensive, there are only 8 GB of RAM on the frontend nodes
 
 <span v-mark.red="1">By default, you should compile on a compute node</span>
 
@@ -122,12 +156,27 @@ oarsub --project lab-2026-numpex-spack-tutorial-v2 -t allowed=special \
   -I -p chuc -l host=1/gpu=1,walltime=2:00:00
 ```
 
-On Adastra, you can compile on the login node
+</div>
+
+<div>
+
+**Adastra**
+
+Login nodes have plenty of RAM: <span v-mark.red="1">you can compile directly on the login node</span>
 
 ```bash
 ssh user@adastra.cines.fr
 # you're good
 ```
+
+Beware of storage quotas: `$HOME` only holds 100 Gio / 300k files
+
+- `$WORKDIR`: 15 Tio, not purged -- install packages there
+- `$SCRATCHDIR`: 20 Tio, purged after 30 days
+
+</div>
+
+</div>
 
 
 
@@ -135,7 +184,7 @@ ssh user@adastra.cines.fr
 
 ## Installing Spack core
 
-To install Spack, make sure you have Python & Git. Then, we must clone the repo on the Grid'5000 frontend:
+To install Spack, make sure you have Python & Git. Then, we must clone the repo on the frontend (Grid'5000) or login node (Adastra):
 
 ```ansi
 [0;90m# ==> Clone Spack[0m
@@ -154,7 +203,7 @@ Spack core is installed in `~/spack`.
 
 ---
 
-## Bootstrapping Spack on a Grid'5000 compute node
+## Bootstrapping Spack 1/2
 
 `spack config get` is useful to get a reconstruction of the current Spack config.
 
@@ -173,17 +222,24 @@ spack config --scope defaults:base edit config
 ```
 
 
-<v-click>
+---
 
-You may set the `install_tree` to [Group Storage](https://www.grid5000.fr/w/Group_Storage) over NFS:
+## Bootstrapping Spack 2/2
+
+You may set the `install_tree` outside of `$HOME`, on a shared storage area.
+
+On Grid'5000, the [Group Storage](https://www.grid5000.fr/w/Group_Storage) over NFS:
 
 ```bash
 ln -s /srv/storage/my-group-storage@storage1.lyon.grid5000.fr/ /my-spack
 spack config --scope defaults:base add config:install_tree:root:/my-spack/spack
 ```
 
-</v-click>
+On Adastra, the `work` storage area (15 Tio, never purged):
 
+```bash
+spack config --scope defaults:base add config:install_tree:root:$WORKDIR/spack
+```
 
 
 
@@ -191,7 +247,24 @@ spack config --scope defaults:base add config:install_tree:root:/my-spack/spack
 
 ---
 
-## Compilers
+## Locking the concretizer arch
+
+Locking Spack to the least common denominator of the machines to use:
+
+```bash
+spack config --scope defaults:base add packages:all:require:target=x86_64_v3
+```
+
+This helps Spack to produce more portable binaries (not specific to a CPU micro-architecture).
+
+Concretization results no longer depend on the machine you run Spack on: the target is always `x86_64_v3`.
+
+
+
+
+---
+
+## Compilers on Grid'5000
 
 Make Spack aware of the system `gcc`:
 
@@ -212,7 +285,31 @@ Make Spack aware of the system `gcc`:
 [e]  gcc@14.2.0
 ```
 
-The [e] flag means the compiler was detected as external: these packages do not come from the recipes repository but from the system
+The [e] flag means the compiler was detected as external (does not come from the recipes repository)
+
+
+---
+
+## Compilers on Adastra
+
+
+On Adastra, the default environment exposes the Cray compiler wrappers (`cc`/`CC`/`ftn`), which would break builds in confusing ways if registered.
+
+Scan only the `gcc-toolset-13` collection instead:
+
+```bash
+spack compiler find /opt/rh/gcc-toolset-13/root/usr
+```
+
+```
+ % spack compilers
+==> Available compilers
+-- gcc rhel8-x86_64 ---------------------------------------------
+[e]  gcc@13.3.1
+```
+
+
+
 
 
 ---
@@ -264,8 +361,6 @@ spack cd --repo builtin
 
 The recipes branch pinned by default (`releases/v2026.06` for Spack 1.2.2) may miss some recent NumPEx-related packages not yet released upstream
 
-<v-click>
-
 Let's pin the NumPEx fork of `spack-packages` at tag `v2026.10.2` instead:
 
 ```bash
@@ -275,8 +370,6 @@ spack config --scope defaults:base remove repos:builtin:branch
 ```
 
 <span class="text-xs opacity-60">Available tags: <code>git ls-remote --tags https://github.com/numpex/spack-packages.git</code></span>
-
-</v-click>
 
 <v-click>
 
@@ -320,14 +413,14 @@ You can also use `spack list 'py-*'`.
 
 ```ansi{1,2,6}
  % spack spec kokkos                                                                                  
- -   kokkos@5.1.1~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp~pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none platform=linux os=debian13 target=zen %cxx=gcc@14.2.0
- -       ^cmake@3.31.11~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release platform=linux os=debian13 target=zen %c,cxx=gcc@14.2.0
- -           ^curl@8.20.0~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl platform=linux os=debian13 target=zen %c,cxx=gcc@14.2.0
+ -   kokkos@5.1.1~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp~pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none platform=linux os=debian13 target=x86_64_v3 %cxx=gcc@14.2.0
+ -       ^cmake@3.31.11~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release platform=linux os=debian13 target=x86_64_v3 %c,cxx=gcc@14.2.0
+ -           ^curl@8.20.0~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl platform=linux os=debian13 target=x86_64_v3 %c,cxx=gcc@14.2.0
 ...
 [e]      ^gcc@14.2.0+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran' platform=linux os=debian13 target=x86_64 
- -       ^gcc-runtime@14.2.0 build_system=generic platform=linux os=debian13 target=zen 
+ -       ^gcc-runtime@14.2.0 build_system=generic platform=linux os=debian13 target=x86_64_v3 
 [e]      ^glibc@2.41 build_system=autotools platform=linux os=debian13 target=x86_64 
- -       ^gmake@4.4.1~guile build_system=generic platform=linux os=debian13 target=zen %c=gcc@14.2.0
+ -       ^gmake@4.4.1~guile build_system=generic platform=linux os=debian13 target=x86_64_v3 %c=gcc@14.2.0
 
 ```
 
@@ -341,22 +434,42 @@ Going from a package name to such a concrete spec is called **concretizing**.
 
 ---
 
-Spec documentation: https://spack.readthedocs.io/en/latest/package_fundamentals.html#specs-dependencies
+[Spec documentation](https://spack.readthedocs.io/en/latest/package_fundamentals.html#specs-dependencies)
 
 <code>
-kokkos <span class="color-cyan">@5.1.1</span> <span class="color-blue">~aggressive_vectorization</span> <span class="color-pink">target=zen %cxx=gcc@14.2.0</span>
+kokkos <span class="color-cyan">@5.1.1</span> <span class="color-blue">~aggressive_vectorization</span> <span class="color-pink">target=x86_64_v3 %cxx=gcc@14.2.0</span>
 </code>
+
+<v-click>
 
 - <code class="color-cyan">@5.1.1</code>: [Version specifier](https://spack.readthedocs.io/en/latest/basic_usage.html#version-specifier).
   - Spack concretizes packages to a fixed version <code class="color-cyan">@X.Y.Z</code>.
   - As a user, you can specify a version range, e.g:
     - <code class="color-cyan">@4.7:</code>: Take <code class="color-cyan">@4.7.0</code>, <code class="color-cyan">@4.7.1</code>, etc. / <code class="color-cyan">@:5</code>: Up to v5 included <code class="color-cyan">@5.0.0</code>, <code class="color-cyan">@5.1.0</code>, etc.
+
+</v-click>
+
+<v-click>
+
 - <code class="color-blue">~aggressive_vectorization</code>: Variant specifier.
   - <code class="color-blue">+</code> means the feature is enabled / <code class="color-blue">~</code> means the feature is disabled.
   - Variants can also be <code class="color-blue">name=value</code> pairs.
-- <code class="color-pink">target=zen</code>: Target specifier.
+
+</v-click>
+
+<v-click>
+
+- <code class="color-pink">target=x86_64_v3</code>: Target specifier (locked earlier: "Locking the concretizer arch").
   - Similar to variants, but present in all packages.
+
+</v-click>
+
+<v-click>
+
 - <code class="color-pink">%cxx=gcc@14.2.0</code>: Dependencies on compilers are also modeled by specs.
+
+</v-click>
+
 
 ---
 
@@ -382,7 +495,7 @@ For a given set of specs, the concretizer solves all constraints (SAT problem) t
 
 ## Package installation
 
-So, we're going to install Kokkos and some other packages, how do we do it?
+We are ready to install Kokkos and some other packages:
 
 ```bash
 spack install kokkos
@@ -430,7 +543,7 @@ spack:
 
 Adding a binary cache influences the concretizer, which will try to reuse binaries compatible with your specs.
 
-[Official documentation](https://spack.readthedocs.io/en/latest/binary_caches.html) on buildcaches.
+[Official documentation](https://spack.readthedocs.io/en/latest/binary_caches.html) on binary caches.
 
 
 
@@ -439,30 +552,32 @@ Adding a binary cache influences the concretizer, which will try to reuse binari
 class: capped-code
 ---
 
-```ansi {1,2}
-tbouvier@chiclet-1  % spack spec
-[92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
-[92m[+][0m      ^curl[0;36m@8.15.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c=gcc@13.2.0[0m
-[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
-[95m[e][0m      ^gcc[0;36m@13.2.0[0m[0;94m+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
-[92m[+][0m      ^gcc-runtime[0;36m@13.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
-[95m[e][0m      ^glibc[0;36m@2.31[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m [0m
-[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c=gcc@13.2.0[0m
-[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian11[0m[0;35m target=x86_64[0m[0;32m %c,cxx=gcc@13.2.0[0m
-[96m[b][0m  kokkos[0;36m@5.1.1[0m[0;94m~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
-[96m[b][0m  kokkos-fft[0;36m@1.1.0[0m[0;94m~ipo build_system=cmake build_type=Release device_backend=none generator=make host_backend:=fftw-serial[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
-[96m[b][0m  kokkos-kernels[0;36m@5.1.1[0m[0;94m~blas~cblas~cublas~cuda~cusolver~cusparse~execspace_cuda~execspace_openmp~execspace_serial~execspace_threads~ipo~lapack~lapacke~memspace_cudaspace~memspace_cudauvmspace~mkl~openmp~rocblas~rocsolver~rocsparse~serial+shared~superlu~threads build_system=cmake build_type=Release generator=make layouts=left offsets:=int,size_t ordinals:=int scalars:=double[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64[0m[0;32m %cxx=gcc@14.2.0[0m
+<!-- TODO: re-capture this output on a chiclet compute node with the current env (reconstructed here: debian13 host, ubuntu24.04 buildcache, target locked to x86_64_v3) -->
+
+```ansi {1,3,6,8}
+tbouvier@chiclet-1  % spack spec cmake
+[92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[92m[+][0m      ^curl[0;36m@8.20.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
+[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[95m[e][0m      ^gcc[0;36m@14.2.0[0m[0;94m+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gcc-runtime[0;36m@14.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[95m[e][0m      ^glibc[0;36m@2.41[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
+[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos[0;36m@5.1.1[0m[0;94m~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-fft[0;36m@1.1.0[0m[0;94m~ipo build_system=cmake build_type=Release device_backend=none generator=make host_backend:=fftw-serial[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-kernels[0;36m@5.1.1[0m[0;94m~blas~cblas~cublas~cuda~cusolver~cusparse~execspace_cuda~execspace_openmp~execspace_serial~execspace_threads~ipo~lapack~lapacke~memspace_cudaspace~memspace_cudauvmspace~mkl~openmp~rocblas~rocsolver~rocsparse~serial+shared~superlu~threads build_system=cmake build_type=Release generator=make layouts=left offsets:=int,size_t ordinals:=int scalars:=double[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
 ```
 
 <br/>
 
-- <code class="text-pink">os=ubuntu24.04 %gcc@14.2.0</code> The concretizer adopted the OS and compiler of the cached binaries from the Numpex buildcache, even when your machine runs a different OS. This maximizes binary reuse.
-- <code class="text-pink">target=x86_64</code> The micro-architecture is locked in our `spack.yaml` (see the next slide).
+- <code class="text-pink">os=ubuntu24.04 %gcc@14.2.0</code>: The concretizer adopted the OS and compiler of the cached binaries from the NumPEx buildcache, even when your machine runs a different OS.
+- <code class="text-pink">target=x86_64_v3</code>: The micro-architecture is the one we locked earlier.
 - <code class="text-pink">[+]</code> installed · <code class="text-pink">[b]</code> available in the binary cache · <code class="text-pink">[e]</code> external package
 
 
@@ -495,7 +610,7 @@ spack env create gysela-io
 spack env activate gysela-io
 ```
 
-`spack env status` is usefull to check which environment in currently activated.
+`spack env status` is useful to check which environment in currently activated.
 
 
 ---
@@ -548,24 +663,26 @@ spack:
 
 ---
 
-We could build a CUDA-enabled kokkos instead:
+We could build a CUDA-enabled `kokkos` instead:
 
 ```bash
-spack add kokkos+cuda cuda_arch=80
+spack add kokkos +cuda cuda_arch=80
 ```
 
-```bash
+<!-- TODO: re-capture on chuc -- cuda@13.1.2 is in the buildcache (debian13, x86_64_v3): with "require: cuda@13" it may be reused instead of built locally -->
+
+```ansi
  -   xg7ab5t  kokkos@5.1.1~aggressive_vectorization~alloc_async~cmake_lang+complex_align+cuda~cuda_constexpr~cuda_relocatable_device_code~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~h
-wloc~ipo~openmp~pic~rocm+serial+shared~sycl~tests~threads~tuning+wrapper build_system=cmake build_type=Release cuda_arch=80 cxxstd=20 generator=make intel_gpu_arch=none platform=linux os=debian13 target=zen %cxx=
+wloc~ipo~openmp~pic~rocm+serial+shared~sycl~tests~threads~tuning+wrapper build_system=cmake build_type=Release cuda_arch=80 cxxstd=20 generator=make intel_gpu_arch=none platform=linux os=debian13 target=x86_64_v3 %cxx=
 gcc@14.2.0
 ...
-[+]  xprgddv      ^compiler-wrapper@1.1.0 build_system=generic platform=linux os=debian13 target=zen 
-[+]  n5po5c7      ^cuda@13.3.0~allow-unsupported-compilers~dev build_system=generic platform=linux os=almalinux9 target=x86_64 
-[+]  226gm7f          ^coreutils@9.10~gprefix build_system=autotools platform=linux os=almalinux9 target=x86_64 %c=gcc@11.5.0
+[+]  xprgddv      ^compiler-wrapper@1.1.0 build_system=generic platform=linux os=debian13 target=x86_64_v3 
+[+]  n5po5c7      ^cuda@13.3.0~allow-unsupported-compilers~dev build_system=generic platform=linux os=debian13 target=x86_64_v3 
+[+]  226gm7f          ^coreutils@9.10~gprefix build_system=autotools platform=linux os=debian13 target=x86_64_v3 %c=gcc@14.2.0
 ....
 [e]  vwqmlke      ^gcc@14.2.0+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran' platform=linux os=debian13 targ
 et=x86_64 
-[+]  7t2tqv3      ^gcc-runtime@14.2.0 build_system=generic platform=linux os=debian13 target=zen 
+[+]  7t2tqv3      ^gcc-runtime@14.2.0 build_system=generic platform=linux os=debian13 target=x86_64_v3 
 [e]  dln4y65      ^glibc@2.41 build_system=autotools platform=linux os=debian13 target=x86_64
 ```
 
@@ -577,10 +694,7 @@ Nodes `chuc-[1-8]` are equipped with 4 x NVIDIA A100 GPUs (compute capability 8.
 
 ## Get a complete environment for the Gysela IO mini-app
 
-Say I am developing a C++ app in the Gysela system:
-
-- Demonstrating I/O operations.
-- Testing the CPU performance scaling for 5D particle distribution functions.
+Say I am developing a C++ app in the Gysela framework demonstrating I/O operations.
 
 ```bash
 git clone --recursive https://github.com/thomas-bouvier/gysela-io ~/git-gysela-io
@@ -592,11 +706,17 @@ git clone --recursive https://github.com/thomas-bouvier/gysela-io ~/git-gysela-i
 
 <v-click>
 
-This work has been done in the repository you just cloned.
+- This work has been done in the repository you just cloned.
 
 ```bash
 rm ~/spack/var/spack/environments/gysela-io/spack.yaml
 cp ~/git-gysela-io/spack.yaml ~/spack/var/spack/environments/gysela-io/
+```
+
+On Adastra, use the environment file adapted to the machine instead: it reuses the system Cray MPICH and the ROCm stack through externals, so they are not rebuilt from source:
+
+```bash
+cp ~/git-gysela-io/spack-adastra.yaml ~/spack/var/spack/environments/gysela-io/spack.yaml
 ```
 
 </v-click>
@@ -606,9 +726,9 @@ cp ~/git-gysela-io/spack.yaml ~/spack/var/spack/environments/gysela-io/
 class: small-code
 ---
 
-## Choose your target: chiclet, chuc or Adastra
+## Choose your machine: chiclet, chuc or Adastra
 
-The `spack.yaml` we just copied installs a **CPU-only** stack. Now is the time to choose where you will run the app — and edit the specs accordingly, **before concretizing**.
+The environment file we just copied installs a **CPU-only** stack. Now is the time to choose where you will run the app to edit the specs accordingly, **before concretizing**.
 
 - **chiclet** (CPU): keep the specs as they are.
 - **chuc** (4 x NVIDIA A100, compute capability 8.0):
@@ -624,16 +744,14 @@ spack:
 ```
 
 
-- **Adastra** (AMD MI250X): swap the CUDA variant for the ROCm one:
+- **Adastra** (AMD MI250X): swap the serial-only variant for the ROCm one:
 
 ```yaml
-  - kokkos@5.1 +serial +cuda cuda_arch=80 # [!code --]
+  - kokkos@5.1 +serial # [!code --]
   - kokkos@5.1 +serial +rocm amdgpu_target=gfx90a # [!code ++]
 ```
 
-`gfx90a` matches the MI250X.
-
-> **Trap:** if you already built the app for another target, you must **rebuild it** after switching (re-concretize, reinstall, then redo the `cmake` build). Otherwise it will fail at startup with `symbol lookup error: undefined symbol: __fatbinwrap_...`.
+`gfx90a` matches the MI250X. MPI needs no change: Cray MPICH is already configured in `spack-adastra.yaml`.
 
 
 
@@ -695,9 +813,56 @@ If you skip the concretization step `spack concretize`, `spack install` will con
 
 ---
 
-## Environment concretization when using a binary cache
+## Environment concretization when using a binary cache 1/2
 
 By default, the concretizer tries to reuse cached binaries compatible with your specs -- even adopting the OS and the compiler of the buildcache, as seen earlier with `spack spec`.
+
+The NumPEx buildcache aggregates binaries built on many machines (`spack buildcache list`):
+
+```console
+-- linux-almalinux9-sapphirerapids / %c,cxx=gcc@14.3.0 ----------
+-- linux-debian11-x86_64 / %c,cxx=gcc@13.2.0 --------------------
+-- linux-rocky9-zen3 / %c,cxx=gcc@11.5.0 ------------------------
+-- linux-ubuntu22.04-x86_64_v3 / %c,cxx=gcc@14.2.0 --------------
+-- linux-ubuntu24.04-x86_64_v3 / %c,cxx=gcc@14.2.0 --------------
+-- linux-debian13-x86_64_v3 / %cxx=gcc@14.2.0 -------------------
+...
+```
+
+- Our `target=x86_64_v3` lock filters this cache: the `almalinux9` / `debian11` entries are never reused.
+- The compatible entries still span several OSes -- one solve can mix them (next slide).
+
+---
+class: capped-code
+---
+
+## Environment concretization when using a binary cache 2/2
+
+The default solve of our environment, recalled from earlier:
+
+<!-- TODO: same output as the teaser slide after "Using a binary cache" -- update both on re-capture -->
+
+```ansi {1,2}
+tbouvier@chiclet-1  % spack spec
+[92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[92m[+][0m      ^curl[0;36m@8.20.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
+[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[95m[e][0m      ^gcc[0;36m@14.2.0[0m[0;94m+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gcc-runtime[0;36m@14.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m [0m
+[95m[e][0m      ^glibc[0;36m@2.41[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
+[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
+[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos[0;36m@5.1.1[0m[0;94m~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-fft[0;36m@1.1.0[0m[0;94m~ipo build_system=cmake build_type=Release device_backend=none generator=make host_backend:=fftw-serial[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
+[96m[b][0m  kokkos-kernels[0;36m@5.1.1[0m[0;94m~blas~cblas~cublas~cuda~cusolver~cusparse~execspace_cuda~execspace_openmp~execspace_serial~execspace_threads~ipo~lapack~lapacke~memspace_cudaspace~memspace_cudauvmspace~mkl~openmp~rocblas~rocsolver~rocsparse~serial+shared~superlu~threads build_system=cmake build_type=Release generator=make layouts=left offsets:=int,size_t ordinals:=int scalars:=double[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
+```
+
+<v-click>
 
 To concretize **without** the buildcache influencing the solve, pass `--fresh` when installing:
 
@@ -712,35 +877,7 @@ To concretize **without** the buildcache influencing the solve, pass `--fresh` w
 - Cached binaries are still used when they *happen to match* the fresh solve.
 - Middle ground: `--fresh-roots` solves the root specs fresh while still reusing dependencies.
 
-
----
-
-## Locking the concretizer arch
-
-Locking the environment to the least common denominator of the machines to use:
-
-```yaml
-spack:
-  specs:
-  - ...
-  packages: # [!code ++]
-    all: # [!code ++]
-      require: target=x86_64_v3 # [!code ++]
-```
-
-
-```bash
-spack concretize --force
-```
-
-This helps Spack to produce more portable binaries (not specific to a micro-architecture).
-
-This allows to reuse binaries from buildcaches more often.
-
-
-```bash
-spack install
-```
+</v-click>
 
 
 ---
@@ -758,8 +895,6 @@ After installing packages, we can use the `spack find [spec]` command to query w
 [+] koliop@0.2
 [+] kokkos@5.1+serial
 [+] kokkos-fft@1.1 host_backend=fftw-serial
-[+] kokkos-kernels@5.1
-[+] pdi@1.11
 ...
 ```
 
@@ -775,7 +910,7 @@ We can also use the `spack graph [spec]` command to view the entire DAG as a gra
 class: small-code
 ---
 
-## Building our Gysela app using a CMake workflow
+## Building our Gysela app using a CMake workflow 1/2
 
 Now that the env is ready, we build our application as usual:
 
@@ -786,9 +921,26 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 4 -t gys_checkpointing
 ```
 
+
 The `rm -rf build` ensures CMake does not reuse a cached configuration from a previous attempt.
 
 > **Rule of thumb:** redo this build whenever the env's **C++ dependencies** may have changed — edited specs, `spack concretize --force`, `spack repo update` — or when in doubt. The app binary is tied to the exact library builds it was linked against.
+
+On Adastra, compile with `hipcc` (required by the ROCm backend of Kokkos) and link the GPU-aware MPI transport layer of Cray MPICH:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_CXX_COMPILER=hipcc \
+      -DCMAKE_EXE_LINKER_FLAGS="-L/opt/cray/pe/mpich/8.1.30/gtl/lib -lmpi_gtl_hsa"
+```
+
+
+
+
+---
+
+## Building our Gysela app using a CMake workflow 2/2
+
 
 
 The usual `find_packages()` will resolve to the environment's dependencies:
@@ -806,9 +958,11 @@ add_subdirectory(gyselalibxx)
 ```
 
 
+
+
 ---
 
-## Running our Gysela app
+## Running our Gysela app on Grid'5000
 
 Time to launch our application:
 
@@ -816,9 +970,6 @@ Time to launch our application:
 cd ~/git-gysela-io
 ./simulations/checkpointing/deisa-dask_launch_script.sh 1 1
 ```
-
-- `<nsimu_procs>`: number of MPI ranks for the simulation
-- `<nworker_proc>`: number of Dask workers for the analytics
 
 <div class="w-full flex flex-row justify-center">
 
@@ -841,7 +992,28 @@ graph LR
 
 > The simulation generates 5D particle distribution functions (gyrokinetic plasma physics). Analytics computes fluid moments (density, velocity, temperature) in-situ via Dask + Deisa.
 
-> **Troubleshooting:** `symbol lookup error: undefined symbol: __fatbinwrap_...` (exit code 127)? Your binary was linked against an older state of the env than the one now active. Fix: `rm -rf build`, then redo the two `cmake` commands above.
+
+
+---
+
+## Running our Gysela app on Adastra
+
+On Adastra, `mpirun` is not allowed: MPI programs must go through SLURM's `srun`.
+
+Get an allocation on one MI250X GPU, then run the SLURM variant of the launch script from the allocated node:
+
+```bash
+salloc --account=<project> --constraint=MI250 --nodes=1 \
+       --ntasks-per-node=1 --cpus-per-task=8 --gpus-per-node=1 --time=02:00:00
+srun --pty bash   # shell on the MI250X node
+./simulations/checkpointing/slurm_deisa-dask_launch_script.sh 1 1
+```
+
+`<project>` is the DARI project to charge (see `myproject -l`).
+
+- `<nsimu_procs>`: number of MPI ranks for the simulation
+- `<nworker_proc>`: number of Dask workers for the analytics
+
 
 
 ---
@@ -881,7 +1053,8 @@ Swap `density` for `velocity` or `temperature` to plot the other moments.
 You can retrieve the generated images on your laptop:
 
 ```bash
-rsync -r lille.g5k:git-gysela-io/density_output/ .
+rsync -r lille.g5k:git-gysela-io/density_output/ .    # Grid'5000
+rsync -r adastra:git-gysela-io/density_output/ .     # Adastra
 ```
 
 The density at each iteration:
