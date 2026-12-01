@@ -262,23 +262,25 @@ spack cd --repo builtin
 
 ## Updating the package recipes repository
 
-The recipes branch pinned by default (`releases/v2026.06` for Spack 1.2.2) may miss recent packages: the Gysela app we will build later depends on `gmgpolar`, which only exists in newer recipes
+The recipes branch pinned by default (`releases/v2026.06` for Spack 1.2.2) may miss recent packages: the Gysela app we will build later depends on `gmgpolar`, which only exists in newer recipes, and the `kokkos-fft` recipe needs a fix not yet released upstream
 
 <v-click>
 
-Let's configure a more recent recipes branch:
+Let's pin the NumPEx fork of `spack-packages`, which carries the fix on top of upstream `v2026.10.1` as tag `v2026.10.2`:
 
 ```bash
-spack config --scope defaults:base add repos:builtin:branch:releases/v2026.10
+spack config --scope defaults:base add 'repos:builtin:git:"https://github.com/numpex/spack-packages.git"'
+spack config --scope defaults:base add repos:builtin:tag:v2026.10.2
+spack config --scope defaults:base remove repos:builtin:branch
 ```
 
-<span class="text-xs opacity-60">Available branches: <code>git ls-remote --heads https://github.com/spack/spack-packages.git</code></span>
+<span class="text-xs opacity-60">Available tags: <code>git ls-remote --tags https://github.com/numpex/spack-packages.git</code></span>
 
 </v-click>
 
 <v-click>
 
-`spack repo update` clones the recipes repository at the configured branch (or updates an existing clone):
+`spack repo update` clones the recipes repository at the configured tag (or updates an existing clone):
 
 ```ansi
  % spack repo update
@@ -954,14 +956,15 @@ An existing path can be provided with `spack develop --path <path> <spec>`.
 Looking at the concretized specs using `spack spec`, you will see a "reserved" variant <span class="color-blue">dev_path=</span>.
 
 ```
--   py-deisa-dask@0.6.2 build_system=python_pip dev_path=/home/tbouvier/spack/var/spack/environments/gysela-io/py-deisa-dask platform=linux os=debian11 target=x86_64
-[+]      ^py-deisa-core@0.6.0 build_system=python_pip platform=linux os=debian11 target=x86_64
+ -   py-deisa-dask@0.6.2~mpi build_system=python_pip dev_path=/home/tbouvier/spack/var/spack/environments/gysela-io/py-deisa-dask platform=linux os=debian13 target=x86_64_v3
+[+]      ^py-deisa-core@0.6.0 build_system=python_pip platform=linux os=debian13 target=x86_64_v3
 ```
 
 Let's modify a source file (adding a simple `print()` statement):
 
 ```
- % vim ~/spack/var/spack/environments/gysela-io/py-deisa-dask/src/deisa/dask/deisa.py
+ % spack cd -c py-deisa-dask
+ % vim src/deisa/dask/deisa.py
 ```
 
 Now, `spack install` will automatically do an overwrite install if any of the local source files changes.
