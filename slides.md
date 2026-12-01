@@ -788,7 +788,7 @@ cmake --build build -j 4 -t gys_checkpointing
 
 The `rm -rf build` ensures CMake does not reuse a cached configuration from a previous attempt.
 
-> **Rule of thumb:** redo this build after **any change to the env** — edited specs, `spack concretize --force`, `spack install`, `spack repo update`, `spack develop`. The app binary is tied to the exact library builds it was linked against.
+> **Rule of thumb:** redo this build whenever the env's **C++ dependencies** may have changed — edited specs, `spack concretize --force`, `spack repo update` — or when in doubt. The app binary is tied to the exact library builds it was linked against.
 
 
 The usual `find_packages()` will resolve to the environment's dependencies:
@@ -910,15 +910,31 @@ There is no package `py-gysela-mini-app-io` in Spack.
 
 Writing a Spack recipe for our Gysela mini-app would allow:
 
+<v-click>
+
 - To move the flattened packages present in our `spack.yaml` env to the recipe `py_gysela_mini_app_io/package.py` ;
 
   - `spack install py-gysela-mini-app-io` would work out of the box (instead of `spack install -e gysela-io` in a git-cloned environment)
+
+</v-click>
+
+
+<v-click>
 
 - To use the `spack develop` command to avoid using `cmake` commands entirely.
 
   - `spack develop py-gysela-mini-app-io` would allow to develop a local copy of the package.
 
+</v-click>
+
+
+<v-click>
+
 Packaging `py-gysela-mini-app-io` would bring clarity for both users and developers of our app.
+
+</v-click>
+
+
 
 
 ---
@@ -927,15 +943,14 @@ Packaging `py-gysela-mini-app-io` would bring clarity for both users and develop
 
 `py-gysela-mini-app-io` is not packaged in Spack: let's `spack develop py-deisa-dask@0.6.2` instead, one of the root specs of the env
 
-The `spack develop` command marks the given spec as a 'develop' package:
+The `spack develop` command marks the given spec as a <em>develop</em> package:
 
 ```bash
 spack develop py-deisa-dask@0.6.2
 ```
 
-just updates the `spack.yaml` file:
-
 ```yaml
+# spack.yaml
 spack:
   specs:
   - ...
@@ -944,8 +959,6 @@ spack:
     py-deisa-dask:
       spec: py-deisa-dask@=0.6.2
 ```
-
-Note the <code class="color-cyan">@=</code>: it selects one **exact** version, since our local sources are one specific version
 
 An existing path can be provided with `spack develop --path <path> <spec>`.
 
@@ -1009,6 +1022,8 @@ Ok, we can just `spack install` to build the local copy of `py-deisa-dask`:
 spack install  # This will build the local copy
 ```
 
+> `spack install` rebuilds **only the developed package** from the local sources — the rest of the DAG stays as locked. Our C++ app is not a Spack package: it keeps using the CMake workflow, and a Python-only change does not require redoing the `cmake` build.
+
 ---
 
 ## Recommended workflows
@@ -1018,11 +1033,13 @@ For local development:
 - Start with a Spack environment `spack.yaml`.
 - Add your project dependencies to it.
 - Build your application as usual.
+- CMake does not track Spack: after a linked dependency is reinstalled (edited specs, `spack develop`), redo the app build.
 
 For more advanced users:
 
 - Write a Spack recipe for your application / library.
 - Use the `spack develop` to build it using Spack commands only.
+- Spack then rebuilds your app — and any affected dependent — automatically on `spack install` when sources changed.
 
 
 ---
