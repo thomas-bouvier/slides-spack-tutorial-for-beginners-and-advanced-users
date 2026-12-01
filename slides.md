@@ -83,10 +83,6 @@ These are some of the key insights to understand how Spack works:
 ## Running example: Kokkos → a Gysela app on Grid'5000
 
 
-```bash
-ssh lille.g5k
-```
-
 Connection guide: https://www.grid5000.fr/w/Getting_Started#Recommended_tips_and_tricks_for_an_efficient_use_of_Grid.275000
 
 ```ssh-config
@@ -101,7 +97,10 @@ Host *.g5k
   ForwardAgent no
 ```
 
-
+```bash
+ssh lille.g5k
+tmux
+```
 
 
 
