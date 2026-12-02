@@ -122,7 +122,6 @@ Host adastra
 ssh adastra             # password auth (SSH keys refused)
 myproject -l            # list your projects
 myproject -a <project>  # select the project to charge
-cd $WORKDIR             # 15 Tio, never purged
 tmux
 ```
 
@@ -255,6 +254,8 @@ Locking Spack to the least common denominator of the machines to use:
 spack config --scope defaults:base add packages:all:require:target=x86_64_v3
 ```
 
+All the machines used in this tutorial support it: `chiclet` (AMD Zen), `chuc` (AMD Zen 3) and Adastra (AMD Zen 3/4). As does any Intel Haswell (2013) or AMD Zen (2017) and newer CPU.
+
 This helps Spack to produce more portable binaries (not specific to a CPU micro-architecture).
 
 Concretization results no longer depend on the machine you run Spack on: the target is always `x86_64_v3`.
@@ -330,7 +331,7 @@ Unlike Grid'5000, Adastra loads a Cray programming environment **by default** in
 Spack sanitizes the build environment (`CC`, `CFLAGS`, `LDFLAGS`, `LD_LIBRARY_PATH`, ...), but it **never purges the loaded modules**: they leak into the build of every package.
 
 > [!WARNING]
-> Run `module purge` before using Spack on Adastra .
+> Run `module purge` before using Spack on Adastra.
 
 ---
 
@@ -1171,9 +1172,9 @@ Looking at the concretized specs using `spack spec`, you will see a "reserved" v
 
 Let's modify a source file (adding a simple `print()` statement):
 
-```
- % spack cd -c py-deisa-dask
- % vim src/deisa/dask/deisa.py
+```bash
+spack cd -c py-deisa-dask
+vim src/deisa/dask/deisa.py
 ```
 
 Now, `spack install` will automatically do an overwrite install if any of the local source files changes.
