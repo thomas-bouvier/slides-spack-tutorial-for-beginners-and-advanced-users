@@ -187,11 +187,8 @@ Beware of storage quotas: `$HOME` only holds 100 Gio / 300k files
 To install Spack, make sure you have Python & Git. Then, we must clone the repo on the frontend/compute node (Grid'5000) or login node (Adastra):
 
 ```ansi
-cd ~  [0;90m# On Grid'5000[0m
-cd $WORKDIR  [0;90m# On Adastra[0m
-
 [0;90m# ==> Clone Spack[0m
- % git clone -b releases/v1.2 --single-branch --depth=100 https://github.com/spack/spack.git
+ % git clone -b releases/v1.2 --single-branch --depth=100 https://github.com/spack/spack.git ~/spack
 
 [0;90m# ==> Activate Spack[0m
  % . spack/share/spack/setup-env.sh
@@ -200,6 +197,7 @@ cd $WORKDIR  [0;90m# On Adastra[0m
 1.2.2 (3e19345b6e12f5ff1b874f4059622fc6a1fd804a)
 ```
 
+Spack core is installed in `~/spack`.
 
 ---
 
@@ -262,6 +260,9 @@ This helps Spack to produce more portable binaries (not specific to a CPU micro-
 Concretization results no longer depend on the machine you run Spack on: the target is always `x86_64_v3`.
 
 
+```bash
+spack config blame packages
+```
 
 
 ---
@@ -793,6 +794,8 @@ This will generate a `spack.lock` locking every version of every package in plac
 ```ansi
  % spack concretize
 
+ % spack cd -e gysela-io
+
 [0;90m# To force concretization and overwrite the spack.lock file[0m
  % spack concretize --force
 ```
@@ -877,7 +880,7 @@ tbouvier@chiclet-1  % spack spec
 To concretize **without** the buildcache influencing the solve, pass `--fresh` when installing:
 
 ```ansi
- % spack install --fresh
+ % spack install [--fresh]
 
 [0;90m# To redo the solve of an already concretized environment[0m
  % spack concretize --fresh --force
