@@ -1024,19 +1024,19 @@ graph LR
 
 On Adastra, `mpirun` is not allowed: MPI programs must go through SLURM's `srun`.
 
-Get an allocation on one MI250X GPU, then run the SLURM variant of the launch script from the allocated node:
+Submit the SLURM variant of the launch script as a batch job, from the root of the repository: the resource requests are in its `#SBATCH` header, where `<project>` is the DARI project to charge (see `myproject -l`):
 
 ```bash
-salloc --account=<project> --constraint=MI250 --nodes=1 \
-       --ntasks-per-node=1 --cpus-per-task=8 --gpus-per-node=1 --time=00:15:00
-srun --pty bash   # shell on the MI250X node
-./simulations/checkpointing/slurm_deisa-dask_launch_script.sh 1 1
+sbatch simulations/checkpointing/slurm_deisa-dask_launch_script.sh 1 1
 ```
 
-`<project>` is the DARI project to charge (see `myproject -l`).
+The job output lands in `slurm-<jobid>.out` (watch it with `tail -f`).
 
 - `<nsimu_procs>`: number of MPI ranks for the simulation
 - `<nworker_proc>`: number of Dask workers for the analytics
+
+> [!WARNING]
+> Do not run the script from `srun --pty bash`: that step holds the GPU of the allocation, and the simulation step (`srun --gpus-per-task=1`) never starts.
 
 
 
