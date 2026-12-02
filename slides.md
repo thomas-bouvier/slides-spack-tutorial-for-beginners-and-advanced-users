@@ -184,21 +184,21 @@ Beware of storage quotas: `$HOME` only holds 100 Gio / 300k files
 
 ## Installing Spack core
 
-To install Spack, make sure you have Python & Git. Then, we must clone the repo on the frontend (Grid'5000) or login node (Adastra):
+To install Spack, make sure you have Python & Git. Then, we must clone the repo on the frontend/compute node (Grid'5000) or login node (Adastra):
 
 ```ansi
+cd ~  [0;90m# On Grid'5000[0m
+cd $WORKDIR  [0;90m# On Adastra[0m
+
 [0;90m# ==> Clone Spack[0m
- % git clone -b releases/v1.2 --single-branch --depth=100 https://github.com/spack/spack.git ~/spack
+ % git clone -b releases/v1.2 --single-branch --depth=100 https://github.com/spack/spack.git
 
 [0;90m# ==> Activate Spack[0m
  % . spack/share/spack/setup-env.sh
-[0;90m# For Fish Shell: source spack/share/spack/setup-env.fish[0m
 
  % spack --version
 1.2.2 (3e19345b6e12f5ff1b874f4059622fc6a1fd804a)
 ```
-
-Spack core is installed in `~/spack`.
 
 
 ---
@@ -209,17 +209,19 @@ Spack core is installed in `~/spack`.
 
 `spack config blame` is useful to understand the provenance of each config attribute.
 
-The following command will set <span v-mark.red="1">where packages will be built. Important on Grid'5000.</span>
-
-```bash
-spack config --scope defaults:base add config:build_stage:/tmp/spack-stage
-```
-
 You can also edit the config file manually as follows:
 
 ```bash
 spack config --scope defaults:base edit config
 ```
+
+On Grid'5000, the following command will set <span v-mark.red="1">where packages will be built</span>:
+
+```bash
+spack config --scope defaults:base add config:build_stage:/tmp/spack-stage
+```
+
+
 
 
 ---
@@ -302,9 +304,15 @@ spack compiler find /opt/rh/gcc-toolset-13/root/usr
 ```
 
 ```
- % spack compilers
+ $ spack compiler find /opt/rh/gcc-toolset-13/root/usr
+==> Added 1 new compiler to /lus/home/CT6/cad15174/tbouvier/.spack/packages.yaml
+    gcc@13.3.1
+```
+
+```
+  spack compilers
 ==> Available compilers
--- gcc rhel8-x86_64 ---------------------------------------------
+-- gcc rhel9-x86_64 ---------------------------------------------
 [e]  gcc@13.3.1
 ```
 
@@ -529,16 +537,18 @@ spack load kokkos
 
 Compilation can take quite some time depending on your hardware: adding a binary cache may dramatically speed up the process.
 
+```bash
+spack mirror add spack-stack oci://ghcr.io/numpex/spack-stack --type binary --unsigned
+```
+
 ```yaml
-spack:
-  specs:
-  - ...
-  mirrors: # [!code ++]
-    spack-stack: # [!code ++]
-      url: oci://ghcr.io/numpex/spack-stack # [!code ++]
-      binary: true # [!code ++]
-      source: false # [!code ++]
-      signed: false # [!code ++]
+# ~/.spack/mirrors.yaml
+mirrors:
+  spack-stack:
+    url: oci://ghcr.io/numpex/spack-stack
+    binary: true # [!code highlight]
+    source: false # [!code highlight]
+    signed: false # [!code highlight]
 ```
 
 Adding a binary cache influences the concretizer, which will try to reuse binaries compatible with your specs.

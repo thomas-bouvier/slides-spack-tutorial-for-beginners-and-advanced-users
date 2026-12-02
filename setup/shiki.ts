@@ -1,5 +1,6 @@
 import {
   transformerNotationDiff,
+  transformerNotationHighlight,
   // ...
 } from "@shikijs/transformers";
 
@@ -11,6 +12,6 @@ export default defineShikiSetup(() => {
     //   dark: 'min-dark',
     //   light: 'min-light',
     // },
-    transformers: [transformerNotationDiff()],
+    transformers: [transformerNotationDiff(), transformerNotationHighlight()],
   };
 });
