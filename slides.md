@@ -1186,7 +1186,8 @@ Now, `spack install` will automatically do an overwrite install if any of the lo
 
 Specs marked as 'develop' (those with a `dev_path=`) must not be pushed to, nor fetched from, a binary cache: their sources are local and change frequently.
 
-Buildcaches support `include_binary` / `exclude_binary`: lists of spec patterns applied on both push and pull
+Buildcaches support `include_binary` / `exclude_binary`: lists of spec patterns applied on both push and pull ([more documentation](https://spack.readthedocs.io/en/latest/binary_caches.html#including-and-excluding-specs-in-build-caches))
+
 
 Edit the environment (`spack config edit`):
 
