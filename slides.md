@@ -862,46 +862,27 @@ class: capped-code
 
 ## Environment concretization when using a binary cache 2/2
 
-The default solve of our environment, recalled from earlier:
+A possible solve of our environment:
 
 <!-- TODO: same output as the teaser slide after "Using a binary cache" -- update both on re-capture -->
 
 ```ansi {1,2}
-tbouvier@chiclet-1  % spack spec
+ % spack spec
 [92m[+][0m  cmake[0;36m@3.30.9[0m[0;94m~doc+ncurses+ownlibs~qtgui build_system=generic build_type=Release patches=dbc3892,fdea723[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
 [96m[b][0m      ^compiler-wrapper[0;36m@1.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
 [92m[+][0m      ^curl[0;36m@8.20.0[0m[0;94m~gssapi~ldap~libidn2~librtmp~libssh~libssh2+nghttp2 build_system=autotools libs:=shared,static tls:=openssl[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
 [92m[+][0m          ^nghttp2[0;36m@1.67.1[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
 [96m[b][0m              ^diffutils[0;36m@3.12[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
-[92m[+][0m          ^openssl[0;36m@3.6.1[0m[0;94m~docs+shared build_system=generic certs=mozilla[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
-[96m[b][0m              ^ca-certificates-mozilla[0;36m@2026-03-19[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m [0m
 [95m[e][0m      ^gcc[0;36m@14.2.0[0m[0;94m+binutils+bootstrap~graphite+libsanitizer~mold~nvptx~piclibs~profiled~strip build_system=autotools build_type=RelWithDebInfo languages:='c,c++,fortran'[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
 [92m[+][0m      ^gcc-runtime[0;36m@14.2.0[0m[0;94m build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m [0m
 [95m[e][0m      ^glibc[0;36m@2.41[0m[0;94m build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64[0m[0;32m [0m
-[92m[+][0m      ^gmake[0;36m@4.4.1[0m[0;94m~guile build_system=generic[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c=gcc@14.2.0[0m
-[92m[+][0m      ^ncurses[0;36m@6.6[0m[0;94m~symlinks+termlib abi=none build_system=autotools patches=7a351bc[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
-[92m[+][0m      ^zlib-ng[0;36m@2.3.3[0m[0;94m+compat+new_strategies+opt+pic+shared build_system=autotools[0m[0;35m platform=linux[0m[0;35m os=debian13[0m[0;35m target=x86_64_v3[0m[0;32m %c,cxx=gcc@14.2.0[0m
 [96m[b][0m  kokkos[0;36m@5.1.1[0m[0;94m~aggressive_vectorization~cmake_lang+complex_align~cuda~debug~debug_bounds_check+deprecated_code~hip_relocatable_device_code~hpx~hwloc~ipo~openmp+pic~rocm+serial+shared~sycl~tests~threads~tuning~wrapper build_system=cmake build_type=Release cxxstd=20 generator=make intel_gpu_arch=none[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
 [96m[b][0m  kokkos-fft[0;36m@1.1.0[0m[0;94m~ipo build_system=cmake build_type=Release device_backend=none generator=make host_backend:=fftw-serial[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
 [96m[b][0m  kokkos-kernels[0;36m@5.1.1[0m[0;94m~blas~cblas~cublas~cuda~cusolver~cusparse~execspace_cuda~execspace_openmp~execspace_serial~execspace_threads~ipo~lapack~lapacke~memspace_cudaspace~memspace_cudauvmspace~mkl~openmp~rocblas~rocsolver~rocsparse~serial+shared~superlu~threads build_system=cmake build_type=Release generator=make layouts=left offsets:=int,size_t ordinals:=int scalars:=double[0m[0;35m platform=linux[0m[0;35m os=ubuntu24.04[0m[0;35m target=x86_64_v3[0m[0;32m %cxx=gcc@14.2.0[0m
 ```
 
-<v-click>
+To concretize **without** the buildcache influencing the solve, use `spack install --fresh` when installing.
 
-To concretize **without** the buildcache influencing the solve, pass `--fresh` when installing:
-
-```ansi
- % spack install [--fresh]
-
-[0;90m# To redo the solve of an already concretized environment[0m
- % spack concretize --fresh --force
-```
-
-- The concretizer then ignores installed packages and cached binaries, solving for the **newest** configuration -- not the one dictated by the cache.
-- Cached binaries are still used when they *happen to match* the fresh solve.
-- Middle ground: `--fresh-roots` solves the root specs fresh while still reusing dependencies.
-
-</v-click>
 
 
 ---
