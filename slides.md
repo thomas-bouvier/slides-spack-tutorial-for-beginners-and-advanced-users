@@ -323,6 +323,17 @@ spack compiler find /opt/rh/gcc-toolset-13/root/usr
 
 ---
 
+## Modules on Adastra
+
+Unlike Grid'5000, Adastra loads a Cray programming environment **by default** in every shell (`cpe`, `PrgEnv-cray`, `cray-mpich`, `cray-libsci`, ...) — check with `module list`.
+
+Spack sanitizes the build environment (`CC`, `CFLAGS`, `LDFLAGS`, `LD_LIBRARY_PATH`, ...), but it **never purges the loaded modules**: they leak into the build of every package.
+
+> [!WARNING]
+> Run `module purge` before using Spack on Adastra .
+
+---
+
 Spack's can reuse external dependencies from the system, while Guix (and Nix) is completely isolated down to `glibc`.
 
 For this reason, Spack does not fully achieve reproducibility, but it helps improve it.
@@ -608,8 +619,6 @@ An environment is used to group a set of specs intended for some purpose to be b
 
 </blockquote>
 
-<br/>
-
 ```bash
 spack env create gysela-io
 ```
@@ -623,6 +632,7 @@ spack env activate gysela-io
 
 `spack env status` is useful to check which environment in currently activated.
 
+`despacktivate` unloads the current env.
 
 ---
 hideInToc: true
