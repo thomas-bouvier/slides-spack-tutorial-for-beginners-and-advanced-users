@@ -1017,7 +1017,7 @@ Get an allocation on one MI250X GPU, then run the SLURM variant of the launch sc
 
 ```bash
 salloc --account=<project> --constraint=MI250 --nodes=1 \
-       --ntasks-per-node=1 --cpus-per-task=8 --gpus-per-node=1 --time=02:00:00
+       --ntasks-per-node=1 --cpus-per-task=8 --gpus-per-node=1 --time=00:15:00
 srun --pty bash   # shell on the MI250X node
 ./simulations/checkpointing/slurm_deisa-dask_launch_script.sh 1 1
 ```
